@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Krishi Officer - Smart Farming Advisory System</title>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="styles.css">
+    <!-- Supabase JS Client CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <!-- Google Authenticator Theme Login Overlay -->
+    <div class="login-overlay" id="login-overlay">
+        <div class="login-card">
+            <div class="login-logo-container">
+                <div class="login-logo-circle">
+                    <i data-lucide="lock" style="width:36px; height:36px;"></i>
+                </div>
+            </div>
+            <h2 class="login-title">Google Authenticator</h2>
+            <p class="login-subtitle" data-i18n="login_subtitle">Secure Sign-In for Krishi Officer Core</p>
+            <div class="login-divider"></div>
+            <button class="google-signin-btn" id="google-login-btn">
+                <svg viewBox="0 0 24 24" width="18" height="18" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                    <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                    <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"/>
+                    <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+                </svg>
+                <span data-i18n="btn_google_signin">Sign in with Google</span>
+            </button>
+            <div class="login-footer" data-i18n="login_footer">
+                Protected by Google Identity & Supabase database
+            </div>
+        </div>
+    </div>
+
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    <i data-lucide="sprout"></i>
+                </div>
+                <div class="sidebar-title">
+                    <h1>Krishi Officer</h1>
+                    <p data-i18n="sidebar_subtitle">DIGITAL AGRI-ADVISORY</p>
+                </div>
+            </div>
+
+            <!-- User Profile Section -->
+            <div class="user-profile-card" id="user-profile-section" style="display:none; padding:12px 20px; border-bottom:1px solid var(--border-color); align-items:center; gap:12px;">
+                <img src="" alt="Avatar" id="user-avatar" style="width:40px; height:40px; border-radius:50%; border:2px solid var(--primary-light); object-fit:cover;">
+                <div style="overflow:hidden;">
+                    <div style="font-weight:600; font-size:0.85rem; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="user-name">Farmer Guest</div>
+                    <div style="font-size:0.75rem; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="user-email">farmer@krishi.org</div>
+                </div>
+            </div>
+            
+            <ul class="nav-links">
+                <li class="nav-item active" data-panel="farmer-panel">
+                    <a href="#farmer"><i data-lucide="user"></i> <span data-i18n="nav_farmer">Farmer Portal</span></a>
+                </li>
+                <li class="nav-item" data-panel="officer-panel">
+                    <a href="#officer">
+                        <i data-lucide="shield-alert"></i> <span data-i18n="nav_officer">Officer Dashboard</span>
+                        <span class="badge badge-pending" id="officer-pending-badge" style="display:none; margin-left: auto;">0</span>
+                    </a>
+                </li>
+                <li class="nav-item" data-panel="diagram-panel">
+                    <a href="#diagram"><i data-lucide="git-branch"></i> <span data-i18n="nav_architecture">System Architecture</span></a>
+                </li>
+                <li class="nav-item" data-panel="db-panel">
+                    <a href="#database"><i data-lucide="database"></i> <span data-i18n="nav_kb">Knowledge Base</span></a>
+                </li>
+            </ul>
+
+            <div class="sidebar-footer">
+                <button class="theme-toggle-btn" id="theme-toggle" style="margin-bottom:8px;">
+                    <i data-lucide="moon"></i> <span data-i18n="btn_dark_mode">Toggle Dark Mode</span>
+                </button>
+                <button class="theme-toggle-btn" id="auth-logout-btn" style="margin-bottom:12px; border-color:var(--danger); color:var(--danger); display:none;">
+                    <i data-lucide="log-out"></i> <span data-i18n="btn_logout">Logout</span>
+                </button>
+                <div class="system-status">
+                    <span class="status-dot"></span>
+                    <span data-i18n="status_online">AI Advisory Core Online</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="main-content">
+            <!-- Header containing current Context parameters -->
+            <header class="main-header">
+                <div class="header-title">
+                    <h2 id="view-title" data-i18n="view_farmer_title">Farmer Advisory Portal</h2>
+                </div>
+                
+                <div class="header-meta">
+                    <!-- Language selector -->
+                    <div class="meta-item">
+                        <i data-lucide="languages"></i>
+                        <span data-i18n="label_language">Language:</span>
+                        <select id="context-language" style="font-weight:bold;">
+                            <option value="en">English</option>
+                            <option value="es">Español (Spanish)</option>
+                            <option value="pt">Português (Portuguese)</option>
+                            <option value="ja">日本語 (Japanese)</option>
+                            <option value="sw">Kiswahili (Swahili)</option>
+                            <option value="hi">हिन्दी (Hindi)</option>
+                            <option value="ta">தமிழ் (Tamil)</option>
+                            <option value="ml">മലയാളം (Malayalam)</option>
+                        </select>
+                    </div>
+                    <!-- Country selector -->
+                    <div class="meta-item">
+                        <i data-lucide="globe"></i>
+                        <span data-i18n="label_country">Country:</span>
+                        <select id="context-country">
+                            <option value="in">India</option>
+                            <option value="us">United States</option>
+                            <option value="br">Brazil</option>
+                            <option value="ke">Kenya</option>
+                            <option value="jp">Japan</option>
+                        </select>
+                    </div>
+                    <!-- Location select (dynamically populated) -->
+                    <div class="meta-item">
+                        <i data-lucide="map-pin"></i>
+                        <span data-i18n="label_location">Location:</span>
+                        <select id="context-location">
+                            <!-- Populated dynamically based on Country selection in JS -->
+                        </select>
+                    </div>
+                    <!-- Season select -->
+                    <div class="meta-item">
+                        <i data-lucide="calendar"></i>
+                        <span data-i18n="label_season">Season:</span>
+                        <select id="context-season">
+                            <option value="kharif" data-i18n="season_wet">Kharif (Monsoon/Wet)</option>
+                            <option value="rabi" data-i18n="season_dry">Rabi (Winter/Dry)</option>
+                            <option value="zaid" data-i18n="season_summer">Zaid (Summer)</option>
+                        </select>
+                    </div>
+                </div>
+            </header>
+
+            <!-- 1. Farmer Portal View -->
+            <section id="farmer-panel" class="content-panel active">
+                <div class="dashboard-grid">
+                    <!-- Left Column: Input Methods -->
+                    <div class="panel-card">
+                        <div class="card-title">
+                            <i data-lucide="help-circle"></i> <span data-i18n="card_submit_inquiry">Submit Inquiry</span>
+                        </div>
+                        <p class="method-body" style="margin-top:-10px;" data-i18n="desc_input_method">Select an input method to query the Krishi Officer:</p>
+                        
+                        <div class="input-methods-list">
+                            <!-- Text Query -->
+                            <div class="input-method active" data-method="text">
+                                <div class="method-header">
+                                    <i data-lucide="keyboard"></i> <span data-i18n="method_text">Text Query</span>
+                                </div>
+                                <div class="method-body" data-i18n="desc_text">Describe symptoms or ask crop questions.</div>
+                                <div class="method-details">
+                                    <div class="input-group">
+                                        <input type="text" class="text-input" id="text-query-input" placeholder="e.g., Yellow spots on tomato leaves..." data-i18n-placeholder="placeholder_text">
+                                        <button class="primary-btn" id="text-query-submit">
+                                            <i data-lucide="send"></i>
+                                        </button>
+                                    </div>
+                                    <div style="margin-top: 8px; font-size: 0.75rem; color: var(--text-muted);">
+                                        <span data-i18n="suggestions_label">Suggestions:</span> 
+                                        <span class="suggestion-link" style="color:var(--primary-color); cursor:pointer; text-decoration:underline;" id="sugg-link-1">Tomato leaves turning yellow</span>, 
+                                        <span class="suggestion-link" style="color:var(--primary-color); cursor:pointer; text-decoration:underline;" id="sugg-link-2">Rice leaf spots</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Voice Query -->
+                            <div class="input-method" data-method="voice">
+                                <div class="method-header">
+                                    <i data-lucide="mic"></i> <span data-i18n="method_voice">Voice Query</span>
+                                </div>
+                                <div class="method-body" data-i18n="desc_voice">Ask in agricultural regional speech.</div>
+                                <div class="method-details">
+                                    <div class="voice-controls">
+                                        <button class="mic-btn" id="mic-trigger">
+                                            <i data-lucide="mic"></i>
+                                        </button>
+                                        <div class="visualizer">
+                                            <div class="bar"></div>
+                                            <div class="bar"></div>
+                                            <div class="bar"></div>
+                                            <div class="bar"></div>
+                                            <div class="bar"></div>
+                                            <div class="bar"></div>
+                                            <div class="bar"></div>
+                                        </div>
+                                        <p id="voice-status" style="font-size:0.75rem; margin-top:8px; color:var(--text-muted);" data-i18n="voice_status_ready">Click mic to record or simulate</p>
+                                        <div id="voice-transcript-preview" style="font-size:0.8rem; font-style:italic; background:var(--bg-surface); padding:8px; border-radius:4px; width:100%; border:1px solid var(--border-color); display:none; margin-top:8px;"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Crop Image Upload -->
+                            <div class="input-method" data-method="image">
+                                <div class="method-header">
+                                    <i data-lucide="camera"></i> <span data-i18n="method_image">Crop Image Upload</span>
+                                </div>
+                                <div class="method-body" data-i18n="desc_image">Upload leaf photos for disease detection.</div>
+                                <div class="method-details">
+                                    <div class="image-uploader" id="image-uploader">
+                                        <i data-lucide="upload-cloud" style="font-size: 2rem; color:var(--text-muted); margin-bottom:8px;"></i>
+                                        <p style="font-size:0.8rem; color:var(--text-muted);" data-i18n="prompt_upload">Click to browse leaf photo</p>
+                                        <input type="file" id="image-file-input" accept="image/*" style="display:none;">
+                                    </div>
+                                    
+                                    <div class="uploaded-preview-container" id="uploaded-preview-container">
+                                        <img src="" alt="Uploaded Leaf" class="uploaded-preview" id="uploaded-preview">
+                                        <div class="scanner-line" id="scanner-line"></div>
+                                    </div>
+
+                                    <div style="margin-top: 12px;">
+                                        <p style="font-size: 0.75rem; font-weight:600; color:var(--text-muted); margin-bottom:6px;" data-i18n="prompt_sample">Or Click Sample Leaf to Test:</p>
+                                        <div class="sample-images-grid">
+                                            <div class="sample-image-card" data-crop="tomato" data-disease="Tomato Leaf Mold" data-img="assets/tomato_leaf_mold.jpg">
+                                                <img src="assets/tomato_leaf_mold.jpg" alt="Tomato Mold">
+                                                <span data-i18n="crop_tomato">Tomato Leaf</span>
+                                            </div>
+                                            <div class="sample-image-card" data-crop="rice" data-disease="Rice Blast" data-img="assets/rice_blast.jpg">
+                                                <img src="assets/rice_blast.jpg" alt="Rice Blast">
+                                                <span data-i18n="crop_rice">Rice Leaf</span>
+                                            </div>
+                                            <div class="sample-image-card" data-crop="potato" data-disease="Potato Late Blight" data-img="assets/potato_blight.jpg">
+                                                <img src="assets/potato_blight.jpg" alt="Potato Blight">
+                                                <span data-i18n="crop_potato">Potato Leaf</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Previous Query History -->
+                        <div style="margin-top: 16px; border-top: 1px solid var(--border-color); padding-top: 16px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                                <h4 style="font-size:0.85rem; font-weight:600; color:var(--primary-color);" data-i18n="history_label">Query History</h4>
+                                <button id="clear-history-btn" style="background:none; border:none; color:var(--danger); font-size:0.75rem; cursor:pointer; text-decoration:underline;" data-i18n="btn_clear">Clear</button>
+                            </div>
+                            <div class="history-list" id="history-list">
+                                <!-- Populated dynamically -->
+                                <p style="font-size:0.75rem; color:var(--text-muted); text-align:center; padding:10px;" data-i18n="history_empty">No query history yet.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Outputs -->
+                    <div class="outputs-section">
+                        <!-- AI processing status visualizer -->
+                        <div class="processing-banner" id="processing-banner">
+                            <div class="spinner"></div>
+                            <div>
+                                <strong id="processing-title" data-i18n="process_title">Central AI Advisory Core Processing...</strong>
+                                <div style="font-size:0.8rem; color:var(--text-muted);" id="processing-step" data-i18n="process_step">Querying Knowledge DB & weather API...</div>
+                            </div>
+                        </div>
+
+                        <!-- Officer Escalation Warning Banner -->
+                        <div class="escalation-banner" id="escalation-banner">
+                            <div class="escalation-info">
+                                <i data-lucide="shield-alert" style="font-size:1.5rem;"></i>
+                                <div>
+                                    <strong data-i18n="confidence_low">AI Confidence Low</strong>
+                                    <div style="font-size:0.8rem;" data-i18n="escalated_subtext">Query escalated to human Agriculture Officer for expert review.</div>
+                                </div>
+                            </div>
+                            <button class="primary-btn" id="goto-officer-btn" style="font-size:0.8rem; background:var(--primary-color);">
+                                <span data-i18n="btn_view_dashboard">View Dashboard</span> <i data-lucide="arrow-right"></i>
+                            </button>
+                        </div>
+
+                        <!-- Core Output advisory cards -->
+                        <div class="outputs-grid">
+                            <!-- 1. Disease Diagnosis -->
+                            <div class="output-card disease-card">
+                                <div class="output-icon"><i data-lucide="activity"></i></div>
+                                <div class="output-content">
+                                    <h4 data-i18n="card_diagnosis">Disease Diagnosis</h4>
+                                    <div class="output-value" id="out-disease" data-i18n="diag_healthy">Healthy / No query submitted</div>
+                                    <p id="out-disease-desc" data-i18n="diag_desc">No crop disease diagnosed yet. Submit an image or describe symptoms.</p>
+                                    <div class="confidence-bar" id="disease-confidence-wrapper" style="display:none;">
+                                        <div class="confidence-fill" id="disease-confidence-fill"></div>
+                                    </div>
+                                    <div id="disease-confidence-text" style="font-size:0.7rem; color:var(--text-muted); text-align:right; margin-top:2px; display:none;">Confidence: 0%</div>
+                                </div>
+                            </div>
+
+                            <!-- 2. Pesticide Recommendation -->
+                            <div class="output-card pesticide-card">
+                                <div class="output-icon"><i data-lucide="droplet"></i></div>
+                                <div class="output-content">
+                                    <h4 data-i18n="card_pesticide">Pesticide Recommendation</h4>
+                                    <div class="output-value" id="out-pesticide" data-i18n="val_na">Not applicable</div>
+                                    <p id="out-pesticide-desc" data-i18n="pesticide_desc">Submit crop query to view pesticide types, spray intervals, and ecological warnings.</p>
+                                </div>
+                            </div>
+
+                            <!-- 3. Fertilizer Advice -->
+                            <div class="output-card fertilizer-card">
+                                <div class="output-icon"><i data-lucide="archive"></i></div>
+                                <div class="output-content">
+                                    <h4 data-i18n="card_fertilizer">Fertilizer Advice</h4>
+                                    <div class="output-value" id="out-fertilizer" data-i18n="val_na">Not applicable</div>
+                                    <p id="out-fertilizer-desc" data-i18n="fertilizer_desc">Nutrient adjustment schedule based on crop type and current soil factor.</p>
+                                </div>
+                            </div>
+
+                            <!-- 4. Irrigation Suggestions -->
+                            <div class="output-card irrigation-card">
+                                <div class="output-icon"><i data-lucide="waves"></i></div>
+                                <div class="output-content">
+                                    <h4 data-i18n="card_irrigation">Irrigation Suggestions</h4>
+                                    <div class="output-value" id="out-irrigation" data-i18n="val_na">Not applicable</div>
+                                    <p id="out-irrigation-desc" data-i18n="irrigation_desc">Watering quantity and schedules optimized according to weather data.</p>
+                                </div>
+                            </div>
+
+                            <!-- 5. Weather Alerts -->
+                            <div class="output-card weather-card">
+                                <div class="output-icon"><i data-lucide="cloud-rain"></i></div>
+                                <div class="output-content">
+                                    <h4 data-i18n="card_weather">Weather Alerts</h4>
+                                    <div class="output-value" id="out-weather" data-i18n="weather_no_alert">No active weather warnings</div>
+                                    <p id="out-weather-desc" data-i18n="weather_desc">Select location and season to load current weather parameters.</p>
+                                </div>
+                            </div>
+
+                            <!-- 6. Government Scheme Guidance -->
+                            <div class="output-card scheme-card">
+                                <div class="output-icon"><i data-lucide="landmark"></i></div>
+                                <div class="output-content">
+                                    <h4 data-i18n="card_scheme">Government Scheme Guidance</h4>
+                                    <div class="output-value" id="out-scheme" data-i18n="scheme_none">None available</div>
+                                    <p id="out-scheme-desc" data-i18n="scheme_desc">Subsidies, scheme links, and insurance options for this crop type.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Feedback Panel -->
+                        <div class="panel-card feedback-container" id="feedback-panel">
+                            <h4 style="font-family:var(--font-header); font-weight:600; color:var(--primary-color);" data-i18n="card_feedback">Advisory Quality Feedback</h4>
+                            <p style="font-size:0.8rem; color:var(--text-muted); margin-top:-6px;" data-i18n="feedback_desc">Help us train the Decision Engine. Was this recommendation accurate?</p>
+                            <div class="feedback-buttons">
+                                <button class="feedback-btn" id="fb-yes" data-value="yes"><i data-lucide="thumbs-up"></i> <span data-i18n="btn_feedback_yes">Yes, highly helpful</span></button>
+                                <button class="feedback-btn" id="fb-no" data-value="no"><i data-lucide="thumbs-down"></i> <span data-i18n="btn_feedback_no">No, inaccurate</span></button>
+                            </div>
+                            <div style="display:flex; gap:8px;" id="fb-comment-wrapper">
+                                <input type="text" class="text-input" id="fb-comment" placeholder="Optional comments to save in learning engine..." style="font-size:0.8rem;" data-i18n-placeholder="feedback_comment_placeholder">
+                                <button class="primary-btn" id="fb-submit" style="font-size:0.8rem;" data-i18n="btn_submit">Submit</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. Agriculture Officer Panel View -->
+            <section id="officer-panel" class="content-panel">
+                <div class="officer-grid">
+                    <div class="ticket-list">
+                         <div class="ticket-list-header" style="display:flex; flex-direction:column; gap:10px; padding:12px 16px; border-bottom:1px solid var(--border-color); height:auto; align-items:stretch;">
+                             <span style="font-weight:700; font-size:0.95rem; color:var(--primary-color);" data-i18n="officer_panel_title">Officer Inquiries</span>
+                             <div style="display:flex; gap:6px; margin-top:4px;">
+                                 <button id="btn-tab-escalated" style="flex:1; padding:6px 4px; font-size:0.75rem; font-weight:600; border:none; background:var(--primary-color); color:white; border-radius:4px; cursor:pointer;" data-i18n="tab_escalated">
+                                     Escalated (<span id="ticket-count">0</span>)
+                                 </button>
+                                 <button id="btn-tab-resolved" style="flex:1; padding:6px 4px; font-size:0.75rem; font-weight:600; border:1px solid var(--border-color); background:var(--bg-surface); color:var(--text-muted); border-radius:4px; cursor:pointer;" data-i18n="tab_resolved">
+                                     Others (<span id="resolved-ticket-count">0</span>)
+                                 </button>
+                             </div>
+                         </div>
+                         <div class="tickets-container" id="tickets-container">
+                             <!-- Populated dynamically -->
+                             <p style="padding:20px; font-size:0.85rem; color:var(--text-muted); text-align:center;" data-i18n="officer_no_cases">No pending escalated queries.</p>
+                         </div>
+                     </div>
+ 
+                     <!-- Right Pane: Active Ticket View & Form -->
+                     <div class="ticket-detail-view" id="ticket-detail-empty" style="display:flex; align-items:center; justify-content:center; text-align:center; padding:40px;">
+                         <div>
+                             <i data-lucide="shield-alert" style="font-size:3rem; color:var(--border-color); margin-bottom:16px;"></i>
+                             <h3 style="font-family:var(--font-header); color:var(--text-muted);" data-i18n="officer_no_ticket_title">No Ticket Selected</h3>
+                             <p style="font-size:0.85rem; color:var(--text-muted); margin-top:4px;" data-i18n="officer_no_ticket_desc">Select an escalated case from the left list to review and prescribe advisory.</p>
+                         </div>
+                     </div>
+ 
+                     <div class="ticket-detail-view" id="ticket-detail-active" style="display:none;">
+                         <div class="ticket-detail-header">
+                             <div class="ticket-farmer-info">
+                                 <h3 id="detail-farmer-name">Farmer: Suresh K.</h3>
+                                 <div class="ticket-farmer-meta" id="detail-farmer-meta">Palakkad, Kerala | Season: Kharif</div>
+                             </div>
+                             <span class="badge badge-pending" id="detail-status-badge" data-i18n="officer_status_pending">PENDING EXPERT REVIEW</span>
+                         </div>
+ 
+                         <div class="ticket-detail-body">
+                             <!-- Left Column: Inquiry Source & AI Draft -->
+                             <div class="ticket-split-col">
+                                 <div class="detail-section">
+                                     <h4 data-i18n="officer_query_details">Farmer Query Source / Query Details</h4>
+                                     <div class="detail-bubble">
+                                         <strong id="detail-query-type">Query Method: Image Upload</strong>
+                                         <p id="detail-query-text" style="margin-top:6px;">"Tomato leaves are turning yellow, with gray powdery stuff underneath them. What is this?"</p>
+                                     </div>
+                                 </div>
+ 
+                                 <div class="detail-section" id="detail-image-section">
+                                     <h4 data-i18n="officer_uploaded_photo">Uploaded Leaf Photo</h4>
+                                     <img src="" alt="Diseased Leaf" id="detail-uploaded-img" style="max-width:240px; border-radius:8px; border:1px solid var(--border-color); margin-top:6px;">
+                                 </div>
+ 
+                                 <div class="detail-section">
+                                     <h4><span data-i18n="officer_draft_title">AI Engine Draft Output</span> (Confidence <span id="detail-ai-confidence">0</span>%)</h4>
+                                     <div class="detail-bubble" style="background:rgba(241,169,60,0.05); border:1px solid rgba(241,169,60,0.2);">
+                                         <strong>Draft Diagnosis:</strong> <span id="detail-draft-disease">Tomato Leaf Mold</span><br>
+                                         <strong>Draft Pesticide:</strong> <span id="detail-draft-pesticide">Copper fungicide spray</span><br>
+                                         <strong>Draft Fertilizer:</strong> <span id="detail-draft-fertilizer">Reduce nitrogen, apply potassium</span>
+                                     </div>
+                                 </div>
+                             </div>
+ 
+                             <!-- Right Column: Response prescription form -->
+                             <form class="officer-response-form" id="officer-response-form" onsubmit="return false;">
+                                  <div style="display:grid; grid-template-columns:1fr; gap:16px;">
+                                      <div class="form-group">
+                                          <label for="form-prescribe-disease" data-i18n="officer_label_diagnosis">Expert Diagnosis Override</label>
+                                          <input type="text" class="text-input" id="form-prescribe-disease" required>
+                                      </div>
+                                      <div class="form-group">
+                                          <label for="form-prescribe-pesticide" data-i18n="officer_label_pesticide">Expert Pesticide Prescription</label>
+                                          <textarea class="form-textarea" id="form-prescribe-pesticide" style="min-height:46px; resize:vertical; padding:8px 10px; font-size:0.85rem;" required></textarea>
+                                      </div>
+                                  </div>
+                                  <div style="display:grid; grid-template-columns:1fr; gap:16px;">
+                                      <div class="form-group">
+                                          <label for="form-prescribe-fertilizer" data-i18n="officer_label_fertilizer">Expert Fertilizer Advice</label>
+                                          <textarea class="form-textarea" id="form-prescribe-fertilizer" style="min-height:46px; resize:vertical; padding:8px 10px; font-size:0.85rem;" required></textarea>
+                                      </div>
+                                      <div class="form-group">
+                                          <label for="form-prescribe-irrigation" data-i18n="officer_label_irrigation">Expert Irrigation Suggestions</label>
+                                          <textarea class="form-textarea" id="form-prescribe-irrigation" style="min-height:46px; resize:vertical; padding:8px 10px; font-size:0.85rem;" required></textarea>
+                                      </div>
+                                  </div>
+                                 <div class="form-group">
+                                     <label for="form-prescribe-notes" data-i18n="officer_label_guidance">Personal Message / Detailed Guidance</label>
+                                     <textarea class="form-textarea" id="form-prescribe-notes" placeholder="Write personal instructions for the farmer..." data-i18n-placeholder="officer_notes_placeholder"></textarea>
+                                 </div>
+                                 <div class="form-actions">
+                                     <button type="button" class="primary-btn" style="background:#6c757d;" id="form-reset-btn" data-i18n="btn_officer_reset">Reset to AI Draft</button>
+                                     <button type="button" class="primary-btn" id="form-submit-btn" data-i18n="btn_officer_submit">Submit Expert Response</button>
+                                 </div>
+                             </form>
+                         </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. System Architecture View -->
+            <section id="diagram-panel" class="content-panel">
+                <div class="diagram-container">
+                    <!-- SVG diagram pane -->
+                    <div class="diagram-viewport">
+                        <div class="interactive-svg-wrapper">
+                            <svg viewBox="0 0 950 480" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+                                <defs>
+                                    <!-- Glow Filter -->
+                                    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+                                        <feGaussianBlur stdDeviation="4" result="blur" />
+                                        <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                                    </filter>
+                                </defs>
+
+                                <!-- Background boundaries for grouping -->
+                                <!-- INPUT METHODS boundary -->
+                                <rect x="130" y="45" width="130" height="390" rx="10" fill="none" stroke="#2c6e5a" stroke-dasharray="4 4" stroke-width="1.5"/>
+                                <text x="195" y="35" text-anchor="middle" fill="#62756f" font-size="10" font-weight="bold">INPUT METHODS</text>
+
+                                <!-- MODULES boundary -->
+                                <rect x="290" y="45" width="280" height="390" rx="10" fill="none" stroke="#2c6e5a" stroke-dasharray="4 4" stroke-width="1.5"/>
+                                <text x="430" y="35" text-anchor="middle" fill="#62756f" font-size="10" font-weight="bold">MODULES / DATABASES</text>
+
+                                <!-- DECISION ENGINE boundary -->
+                                <rect x="590" y="45" width="180" height="390" rx="10" fill="none" stroke="#2c6e5a" stroke-dasharray="4 4" stroke-width="1.5"/>
+                                <text x="680" y="35" text-anchor="middle" fill="#62756f" font-size="10" font-weight="bold">DECISION ENGINE & FACTORS</text>
+
+                                <!-- Connection lines with pulse dash arrays -->
+                                <!-- Farmer to inputs -->
+                                <path d="M 90 240 Q 110 240 110 110 L 140 110" fill="none" stroke="#bdc3c7" stroke-width="2" class="flow-connector" id="connector-f-t"/>
+                                <path d="M 90 240 L 140 240" fill="none" stroke="#bdc3c7" stroke-width="2" class="flow-connector" id="connector-f-v"/>
+                                <path d="M 90 240 Q 110 240 110 370 L 140 370" fill="none" stroke="#bdc3c7" stroke-width="2" class="flow-connector" id="connector-f-i"/>
+
+                                <!-- Inputs to Central Advisory System -->
+                                <path d="M 240 110 C 270 110 270 200 310 200" fill="none" stroke="#bdc3c7" stroke-width="2" class="flow-connector" id="connector-t-c"/>
+                                <path d="M 240 240 L 310 240" fill="none" stroke="#bdc3c7" stroke-width="2" class="flow-connector" id="connector-v-c"/>
+                                <path d="M 240 370 C 270 370 270 280 310 280" fill="none" stroke="#bdc3c7" stroke-width="2" class="flow-connector" id="connector-i-c"/>
+
+                                <!-- Central CPU to Modules -->
+                                <path d="M 370 200 Q 370 110 395 110" fill="none" stroke="#bdc3c7" stroke-width="1.5" class="flow-connector" id="connector-c-llm"/>
+                                <path d="M 430 200 Q 430 110 455 110" fill="none" stroke="#bdc3c7" stroke-width="1.5" class="flow-connector" id="connector-c-kdb"/>
+                                <path d="M 430 220 L 455 220" fill="none" stroke="#bdc3c7" stroke-width="1.5" class="flow-connector" id="connector-c-weather"/>
+                                <path d="M 430 260 L 455 260" fill="none" stroke="#bdc3c7" stroke-width="1.5" class="flow-connector" id="connector-c-disease"/>
+                                <path d="M 430 280 Q 430 370 455 370" fill="none" stroke="#bdc3c7" stroke-width="1.5" class="flow-connector" id="connector-c-gov"/>
+                                <path d="M 370 280 Q 370 370 395 370" fill="none" stroke="#bdc3c7" stroke-width="1.5" class="flow-connector" id="connector-c-history"/>
+
+                                <!-- CPU to Decision Engine -->
+                                <path d="M 430 240 L 610 240" fill="none" stroke="#bdc3c7" stroke-width="2.5" class="flow-connector" id="connector-c-decision"/>
+
+                                <!-- Factors to Decision Engine -->
+                                <path d="M 620 125 C 620 170 655 170 655 205" fill="none" stroke="#bdc3c7" stroke-width="1.5" class="flow-connector" id="connector-loc-d"/>
+                                <path d="M 680 125 L 680 205" fill="none" stroke="#bdc3c7" stroke-width="1.5" class="flow-connector" id="connector-sea-d"/>
+                                <path d="M 740 125 C 740 170 705 170 705 205" fill="none" stroke="#bdc3c7" stroke-width="1.5" class="flow-connector" id="connector-hist-d"/>
+
+                                <!-- Learning engine query loop -->
+                                <path d="M 680 275 L 680 340" fill="none" stroke="#bdc3c7" stroke-width="1.5" class="flow-connector" id="connector-d-learning"/>
+
+                                <!-- Decision Engine to outputs -->
+                                <path d="M 750 240 L 795 240" fill="none" stroke="#bdc3c7" stroke-width="2.5" class="flow-connector" id="connector-d-out"/>
+
+                                <!-- Low Confidence Escalation path -->
+                                <path d="M 370 260 Q 370 455 200 455 L 90 455 L 90 320 L 70 320" fill="none" stroke="#e74c3c" stroke-width="2.5" stroke-dasharray="6" id="connector-escalate"/>
+
+                                <!-- Feedback system link -->
+                                <path d="M 850 395 C 850 470 500 470 420 405" fill="none" stroke="#2c6e5a" stroke-width="2" stroke-dasharray="4 4" id="connector-feedback"/>
+
+                                <!-- Nodes -->
+                                <!-- FARMER Node -->
+                                <g class="diagram-node" data-node-id="farmer-node" transform="translate(10, 190)">
+                                    <rect x="0" y="0" width="80" height="90" rx="8" fill="#1b4d3e" stroke="#2c6e5a" stroke-width="1"/>
+                                    <circle cx="40" cy="35" r="18" fill="#fcd585"/>
+                                    <path d="M 15 80 Q 40 55 65 80 Z" fill="#f1a93c"/>
+                                    <text x="40" y="80" fill="white" font-size="10" font-weight="bold" text-anchor="middle">FARMER</text>
+                                </g>
+
+                                <!-- Text Query Node -->
+                                <g class="diagram-node" data-node-id="node-text-query" transform="translate(140, 75)">
+                                    <rect x="0" y="0" width="100" height="65" rx="8" fill="#ffffff" stroke="#d8e2dc" stroke-width="1.5"/>
+                                    <rect x="35" y="10" width="30" height="18" rx="2" fill="#2c6e5a"/>
+                                    <text x="50" y="22" fill="white" font-size="10" text-anchor="middle" font-family="monospace">TXT</text>
+                                    <text x="50" y="45" fill="#2b3a35" font-size="10" font-weight="bold" text-anchor="middle">Text Query</text>
+                                </g>
+
+                                <!-- Voice Query Node -->
+                                <g class="diagram-node" data-node-id="node-voice-query" transform="translate(140, 205)">
+                                    <rect x="0" y="0" width="100" height="65" rx="8" fill="#ffffff" stroke="#d8e2dc" stroke-width="1.5"/>
+                                    <circle cx="50" cy="22" r="10" fill="#2c6e5a"/>
+                                    <circle cx="50" cy="22" r="5" fill="#f1a93c"/>
+                                    <text x="50" y="45" fill="#2b3a35" font-size="10" font-weight="bold" text-anchor="middle">Voice Query</text>
+                                    <text x="50" y="55" fill="#62756f" font-size="7" text-anchor="middle">Multi-Lang</text>
+                                </g>
+
+                                <!-- Crop Image Upload Node -->
+                                <g class="diagram-node" data-node-id="node-image-query" transform="translate(140, 335)">
+                                    <rect x="0" y="0" width="100" height="65" rx="8" fill="#ffffff" stroke="#d8e2dc" stroke-width="1.5"/>
+                                    <circle cx="50" cy="22" r="12" fill="#2c6e5a"/>
+                                    <rect x="42" y="18" width="16" height="8" fill="#ffffff"/>
+                                    <text x="50" y="45" fill="#2b3a35" font-size="10" font-weight="bold" text-anchor="middle">Image Upload</text>
+                                </g>
+
+                                <!-- AI ADVISORY SYSTEM (Central Processing Unit) -->
+                                <g class="diagram-node" data-node-id="node-ai-advisory" transform="translate(310, 185)">
+                                    <rect x="0" y="0" width="120" height="110" rx="10" fill="#ffffff" stroke="#1b4d3e" stroke-width="2" id="svg-node-cpu-bg"/>
+                                    <rect x="35" y="10" width="50" height="50" rx="8" fill="#1b4d3e"/>
+                                    <!-- Small CPU microchips pins -->
+                                    <rect x="30" y="20" width="5" height="5" fill="#f1a93c"/>
+                                    <rect x="30" y="32" width="5" height="5" fill="#f1a93c"/>
+                                    <rect x="30" y="44" width="5" height="5" fill="#f1a93c"/>
+                                    <rect x="85" y="20" width="5" height="5" fill="#f1a93c"/>
+                                    <rect x="85" y="32" width="5" height="5" fill="#f1a93c"/>
+                                    <rect x="85" y="44" width="5" height="5" fill="#f1a93c"/>
+                                    
+                                    <text x="60" y="40" fill="white" font-size="16" font-weight="bold" text-anchor="middle">AI</text>
+                                    <text x="60" y="75" fill="#2b3a35" font-size="9" font-weight="bold" text-anchor="middle">AI ADVISORY</text>
+                                    <text x="60" y="87" fill="#2b3a35" font-size="9" font-weight="bold" text-anchor="middle">SYSTEM</text>
+                                    <text x="60" y="98" fill="#62756f" font-size="7" text-anchor="middle">(Central Processing Unit)</text>
+                                </g>
+
+                                <!-- Gemini LLM Node -->
+                                <g class="diagram-node" data-node-id="node-gemini-llm" transform="translate(315, 65)">
+                                    <rect x="0" y="0" width="110" height="50" rx="6" fill="#1b4d3e" stroke="#2c6e5a" stroke-width="1"/>
+                                    <polygon points="55,10 58,18 67,18 60,23 62,31 55,26 48,31 50,23 43,18 52,18" fill="#f1a93c"/>
+                                    <text x="55" y="42" fill="white" font-size="8" font-weight="bold" text-anchor="middle">Gemini LLM Engine</text>
+                                </g>
+
+                                <!-- Agriculture Knowledge Database -->
+                                <g class="diagram-node" data-node-id="node-knowledge-db" transform="translate(455, 65)">
+                                    <rect x="0" y="0" width="105" height="50" rx="6" fill="#ffffff" stroke="#d8e2dc" stroke-width="1.5"/>
+                                    <path d="M 20 15 C 20 10, 45 10, 45 15 M 20 20 C 20 15, 45 15, 45 20 M 20 25 C 20 20, 45 20, 45 25" stroke="#2c6e5a" stroke-width="2" fill="none"/>
+                                    <text x="58" y="25" fill="#2b3a35" font-size="8" font-weight="bold">Agri Knowledge</text>
+                                    <text x="58" y="35" fill="#2b3a35" font-size="8" font-weight="bold">Database</text>
+                                </g>
+
+                                <!-- Weather API Integration -->
+                                <g class="diagram-node" data-node-id="node-weather-api" transform="translate(455, 125)">
+                                    <rect x="0" y="0" width="105" height="40" rx="6" fill="#ffffff" stroke="#d8e2dc" stroke-width="1.5"/>
+                                    <circle cx="22" cy="20" r="8" fill="#f1a93c"/>
+                                    <circle cx="28" cy="22" r="6" fill="#ffffff" opacity="0.8"/>
+                                    <text x="42" y="25" fill="#2b3a35" font-size="8" font-weight="bold">Weather API</text>
+                                </g>
+
+                                <!-- Crop Disease Detection Model -->
+                                <g class="diagram-node" data-node-id="node-disease-model" transform="translate(455, 230)">
+                                    <rect x="0" y="0" width="105" height="50" rx="6" fill="#ffffff" stroke="#d8e2dc" stroke-width="1.5"/>
+                                    <circle cx="25" cy="25" r="10" fill="none" stroke="#2c6e5a" stroke-width="2"/>
+                                    <line x1="32" y1="32" x2="38" y2="38" stroke="#2c6e5a" stroke-width="2"/>
+                                    <text x="42" y="25" fill="#2b3a35" font-size="8" font-weight="bold">Crop Disease</text>
+                                    <text x="42" y="35" fill="#2b3a35" font-size="8" font-weight="bold">Detection Model</text>
+                                </g>
+
+                                <!-- Government Scheme Database -->
+                                <g class="diagram-node" data-node-id="node-schemes-db" transform="translate(455, 290)">
+                                    <rect x="0" y="0" width="105" height="50" rx="6" fill="#ffffff" stroke="#d8e2dc" stroke-width="1.5"/>
+                                    <rect x="18" y="15" width="14" height="20" fill="none" stroke="#2c6e5a" stroke-width="2"/>
+                                    <line x1="14" y1="35" x2="36" y2="35" stroke="#2c6e5a" stroke-width="2"/>
+                                    <text x="42" y="25" fill="#2b3a35" font-size="8" font-weight="bold">Gov Scheme</text>
+                                    <text x="42" y="35" fill="#2b3a35" font-size="8" font-weight="bold">Database</text>
+                                </g>
+
+                                <!-- Farmer History Database -->
+                                <g class="diagram-node" data-node-id="node-farmer-history-db" transform="translate(315, 350)">
+                                    <rect x="0" y="0" width="110" height="50" rx="6" fill="#ffffff" stroke="#d8e2dc" stroke-width="1.5"/>
+                                    <rect x="15" y="15" width="20" height="15" fill="none" stroke="#2c6e5a" stroke-width="1.5"/>
+                                    <path d="M 15 20 L 25 20 L 28 15 L 35 15" fill="none" stroke="#2c6e5a" stroke-width="1.5"/>
+                                    <text x="50" y="28" fill="#2b3a35" font-size="8" font-weight="bold">Farmer History</text>
+                                    <text x="50" y="38" fill="#2b3a35" font-size="8" font-weight="bold">Database</text>
+                                </g>
+
+                                <!-- FACTORS (Top of Decision Engine) -->
+                                <!-- Location -->
+                                <g class="diagram-node" data-node-id="node-factor-location" transform="translate(595, 75)">
+                                    <rect x="0" y="0" width="50" height="50" rx="25" fill="#ffffff" stroke="#d8e2dc" stroke-width="1.5"/>
+                                    <circle cx="25" cy="22" r="6" fill="#2c6e5a"/>
+                                    <text x="25" y="44" fill="#2b3a35" font-size="8" font-weight="bold" text-anchor="middle">Location</text>
+                                </g>
+                                <!-- Season -->
+                                <g class="diagram-node" data-node-id="node-factor-season" transform="translate(655, 75)">
+                                    <rect x="0" y="0" width="50" height="50" rx="25" fill="#ffffff" stroke="#d8e2dc" stroke-width="1.5"/>
+                                    <circle cx="25" cy="22" r="8" fill="#f1a93c"/>
+                                    <text x="25" y="44" fill="#2b3a35" font-size="8" font-weight="bold" text-anchor="middle">Season</text>
+                                </g>
+                                <!-- History -->
+                                <g class="diagram-node" data-node-id="node-factor-history" transform="translate(715, 75)">
+                                    <rect x="0" y="0" width="50" height="50" rx="25" fill="#ffffff" stroke="#d8e2dc" stroke-width="1.5"/>
+                                    <path d="M 25 15 A 8 8 0 1 1 18 20" fill="none" stroke="#2c6e5a" stroke-width="2"/>
+                                    <text x="25" y="44" fill="#2b3a35" font-size="8" font-weight="bold" text-anchor="middle">History</text>
+                                </g>
+
+                                <!-- CONTEXT-AWARE DECISION ENGINE -->
+                                <g class="diagram-node" data-node-id="node-decision-engine" transform="translate(610, 205)">
+                                    <rect x="0" y="0" width="140" height="70" rx="8" fill="#ffffff" stroke="#1b4d3e" stroke-width="2"/>
+                                    <circle cx="70" cy="25" r="10" fill="none" stroke="#2c6e5a" stroke-width="2"/>
+                                    <!-- Inner gears visual -->
+                                    <line x1="70" y1="12" x2="70" y2="38" stroke="#2c6e5a" stroke-width="1.5"/>
+                                    <line x1="57" y1="25" x2="83" y2="25" stroke="#2c6e5a" stroke-width="1.5"/>
+                                    <text x="70" y="48" fill="#2b3a35" font-size="9" font-weight="bold" text-anchor="middle">CONTEXT-AWARE</text>
+                                    <text x="70" y="58" fill="#2b3a35" font-size="9" font-weight="bold" text-anchor="middle">DECISION ENGINE</text>
+                                </g>
+
+                                <!-- LEARNING ENGINE -->
+                                <g class="diagram-node" data-node-id="node-learning-engine" transform="translate(620, 340)">
+                                    <rect x="0" y="0" width="120" height="50" rx="8" fill="#ffffff" stroke="#d8e2dc" stroke-width="1.5"/>
+                                    <circle cx="35" cy="25" r="12" fill="#2c6e5a"/>
+                                    <path d="M 30 25 A 5 5 0 1 1 40 25" fill="none" stroke="#ffffff" stroke-width="2"/>
+                                    <text x="80" y="25" fill="#2b3a35" font-size="9" font-weight="bold" text-anchor="middle">LEARNING</text>
+                                    <text x="80" y="36" fill="#2b3a35" font-size="9" font-weight="bold" text-anchor="middle">ENGINE</text>
+                                </g>
+
+                                <!-- Agriculture Officer Dashboard Escalation Node -->
+                                <g class="diagram-node" data-node-id="node-agri-officer-escalation" transform="translate(10, 290)">
+                                    <rect x="0" y="0" width="80" height="50" rx="6" fill="#ffffff" stroke="#e74c3c" stroke-width="2" id="svg-node-officer-bg"/>
+                                    <circle cx="40" cy="20" r="10" fill="#e74c3c"/>
+                                    <!-- Cap visual -->
+                                    <rect x="33" y="10" width="14" height="4" fill="#ffffff" rx="1"/>
+                                    <text x="40" y="42" fill="#e74c3c" font-size="8" font-weight="bold" text-anchor="middle">AGRI OFFICER</text>
+                                </g>
+
+                                <!-- PERSONALIZED ADVISORY OUTPUTS panel -->
+                                <g transform="translate(795, 45)">
+                                    <rect x="0" y="0" width="140" height="390" rx="10" fill="none" stroke="#2c6e5a" stroke-dasharray="4 4" stroke-width="1.5"/>
+                                    <text x="70" y="20" text-anchor="middle" fill="#62756f" font-size="10" font-weight="bold">PERSONALIZED</text>
+                                    <text x="70" y="32" text-anchor="middle" fill="#62756f" font-size="10" font-weight="bold">ADVISORY OUTPUT</text>
+
+                                    <!-- Outputs sub-group -->
+                                    <!-- Disease Diagnosis -->
+                                    <g class="diagram-node" data-node-id="node-out-disease" transform="translate(10, 50)">
+                                        <rect x="0" y="0" width="120" height="45" rx="6" fill="#ffffff" stroke="#d8e2dc" stroke-width="1.2"/>
+                                        <circle cx="20" cy="22" r="10" fill="rgba(198, 40, 40, 0.1)"/>
+                                        <circle cx="20" cy="22" r="5" fill="#c62828"/>
+                                        <text x="38" y="25" fill="#2b3a35" font-size="8" font-weight="bold">Disease Diagnosis</text>
+                                    </g>
+                                    <!-- Pesticide Recommendation -->
+                                    <g class="diagram-node" data-node-id="node-out-pesticide" transform="translate(10, 105)">
+                                        <rect x="0" y="0" width="120" height="45" rx="6" fill="#ffffff" stroke="#d8e2dc" stroke-width="1.2"/>
+                                        <circle cx="20" cy="22" r="10" fill="rgba(46, 125, 50, 0.1)"/>
+                                        <circle cx="20" cy="22" r="5" fill="#2e7d32"/>
+                                        <text x="38" y="25" fill="#2b3a35" font-size="8" font-weight="bold">Pesticide Rec</text>
+                                    </g>
+                                    <!-- Fertilizer Advice -->
+                                    <g class="diagram-node" data-node-id="node-out-fertilizer" transform="translate(10, 160)">
+                                        <rect x="0" y="0" width="120" height="45" rx="6" fill="#ffffff" stroke="#d8e2dc" stroke-width="1.2"/>
+                                        <circle cx="20" cy="22" r="10" fill="rgba(21, 101, 192, 0.1)"/>
+                                        <circle cx="20" cy="22" r="5" fill="#1565c0"/>
+                                        <text x="38" y="25" fill="#2b3a35" font-size="8" font-weight="bold">Fertilizer Advice</text>
+                                    </g>
+                                    <!-- Irrigation Suggestions -->
+                                    <g class="diagram-node" data-node-id="node-out-irrigation" transform="translate(10, 215)">
+                                        <rect x="0" y="0" width="120" height="45" rx="6" fill="#ffffff" stroke="#d8e2dc" stroke-width="1.2"/>
+                                        <circle cx="20" cy="22" r="10" fill="rgba(30, 136, 229, 0.1)"/>
+                                        <circle cx="20" cy="22" r="5" fill="#1e88e5"/>
+                                        <text x="38" y="25" fill="#2b3a35" font-size="8" font-weight="bold">Irrigation Suggest</text>
+                                    </g>
+                                    <!-- Weather Alerts -->
+                                    <g class="diagram-node" data-node-id="node-out-weather" transform="translate(10, 270)">
+                                        <rect x="0" y="0" width="120" height="45" rx="6" fill="#ffffff" stroke="#d8e2dc" stroke-width="1.2"/>
+                                        <circle cx="20" cy="22" r="10" fill="rgba(241, 169, 60, 0.1)"/>
+                                        <circle cx="20" cy="22" r="5" fill="#f1a93c"/>
+                                        <text x="38" y="25" fill="#2b3a35" font-size="8" font-weight="bold">Weather Alerts</text>
+                                    </g>
+                                    <!-- Gov Schemes -->
+                                    <g class="diagram-node" data-node-id="node-out-scheme" transform="translate(10, 325)">
+                                        <rect x="0" y="0" width="120" height="45" rx="6" fill="#ffffff" stroke="#d8e2dc" stroke-width="1.2"/>
+                                        <circle cx="20" cy="22" r="10" fill="rgba(142, 68, 173, 0.1)"/>
+                                        <circle cx="20" cy="22" r="5" fill="#8e44ad"/>
+                                        <text x="38" y="25" fill="#2b3a35" font-size="8" font-weight="bold">Scheme Guidance</text>
+                                    </g>
+                                </g>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- Sidebar info panel for clicked component -->
+                    <div class="diagram-sidebar">
+                        <div class="node-info-header">
+                            <h3 id="node-info-title" data-i18n="arch_title">System Architecture Map</h3>
+                            <span data-i18n="arch_subtitle">Interactive Component Inspector</span><br>
+                            <span class="node-status-badge" id="node-info-status" data-i18n="status_ready">Ready</span>
+                        </div>
+                        <div id="node-info-details" style="font-size:0.85rem; line-height:1.5; color:var(--text-main);">
+                            <p data-i18n="arch_instruction_1">Click on any component or database icon in the diagram to inspect its specifications, database schemas, or API endpoints in real time.</p>
+                            <p style="margin-top:12px;" data-i18n="arch_instruction_2">Data flows dynamically from left to right as you trigger farmer queries.</p>
+                        </div>
+                        <div id="node-info-metrics" style="margin-top:16px; border-top:1px solid var(--border-color); padding-top:16px; display:none;">
+                            <h4 style="font-size:0.85rem; color:var(--text-muted); text-transform:uppercase; margin-bottom:8px;" data-i18n="metrics_header">Live Metrics</h4>
+                            <div id="node-metrics-list" style="font-size:0.8rem; display:flex; flex-direction:column; gap:6px;">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. Database / Settings Manager View -->
+            <section id="db-panel" class="content-panel">
+                <div class="db-tabs">
+                    <button class="db-tab-btn active" data-db="diseases" data-i18n="db_tab_knowledge">Agriculture Knowledge Database</button>
+                    <button class="db-tab-btn" data-db="schemes" data-i18n="db_tab_schemes">Government Schemes</button>
+                    <button class="db-tab-btn" data-db="queries" data-i18n="db_tab_logs">Live Query Logs</button>
+                </div>
+
+                <div class="db-table-container">
+                    <table class="db-table" id="db-table">
+                        <thead>
+                            <tr id="db-table-headers">
+                                <!-- Populated dynamically -->
+                            </tr>
+                        </thead>
+                        <tbody id="db-table-body">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Add knowledge database record form -->
+                <div class="panel-card" style="margin-top: 24px;" id="db-insert-card">
+                    <div class="card-title">
+                        <i data-lucide="plus-circle"></i> <span data-i18n="db_add_title">Add Database Record</span>
+                    </div>
+                    <form id="db-insert-form" onsubmit="return false;" style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                        <!-- Custom fields loaded in JS depending on active DB -->
+                    </form>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal for detailed alerts / query review -->
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal-content">
+            <h3 id="modal-title" style="font-family:var(--font-header); color:var(--primary-color); margin-bottom:12px;">Modal Title</h3>
+            <div id="modal-body" style="font-size:0.9rem; line-height:1.5; color:var(--text-main); margin-bottom:20px;">
+                Modal content body text.
+            </div>
+            <div style="display:flex; justify-content:flex-end;">
+                <button class="primary-btn" id="modal-close-btn" data-i18n="btn_close">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
